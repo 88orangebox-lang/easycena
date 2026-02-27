@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EasyCena</title>
+    <link rel="manifest" href="site.webmanifest">
+    <meta name="theme-color" content="#0056b3">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="Roboto-Regular-normal.js"></script>
+
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f3f4f6; color: #111827; margin: 0; padding: 0; padding-bottom: 80px; }
+        h1, h2, h3, h4 { margin-top: 0; color: #111827; }
+        .tab-content { display: none; padding: 15px; max-width: 600px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        .card { background: #ffffff; border: 2px solid #d1d5db; border-radius: 8px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        input[type="text"], input[type="number"], input[type="email"], select { width: 100%; padding: 12px; margin-bottom: 12px; border: 2px solid #9ca3af; border-radius: 6px; font-size: 16px; color: #111827; box-sizing: border-box; }
+        input:focus, select:focus { border-color: #0056b3; outline: none; box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.2); }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #374151; }
+        button { padding: 14px 15px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; width: 100%; box-sizing: border-box; }
+        .btn-primary { background-color: #0056b3; color: white; }
+        .btn-danger { background-color: #dc2626; color: white; }
+        .btn-success { background-color: #16a34a; color: white; }
+        .btn-secondary { background-color: #e5e7eb; color: #111827; border: 2px solid #d1d5db; }
+        .btn-small { width: auto; padding: 8px 12px; font-size: 14px; }
+        .flex-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .flex-row input, .flex-row select { margin-bottom: 0; padding: 10px; }
+        .polozka-riadok { border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px; }
+        .polozka-riadok:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #ffffff; border-top: 2px solid #d1d5db; display: flex; justify-content: space-around; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-item { flex: 1; text-align: center; padding: 12px 0; color: #6b7280; font-weight: bold; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .nav-item.active { color: #0056b3; border-top: 3px solid #0056b3; margin-top: -2px; }
+        .nav-icon { font-size: 20px; }
+        #vlastny-nasepkavac { position: absolute; display: none; background: white; border: 2px solid #0056b3; border-radius: 0 0 6px 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); z-index: 1001; max-height: 250px; overflow-y: auto; }
+        .nasepkavac-polozka { padding: 12px; border-bottom: 1px solid #e5e7eb; cursor: pointer; }
+        .zlavovy-riadok { display: flex; justify-content: space-between; color: #dc2626; font-size: 14px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="tab-ponuka" class="tab-content active">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h2 style="margin: 0;">📝 Úprava ponuky</h2>
+            <button id="nova-ponuka-btn" class="btn-danger btn-small">Nová cenová ponuka</button>
+        </div>
+
+        <div class="card">
+            <input type="text" id="cislo-ponuky" placeholder="Číslo ponuky (napr. CP-2026-001)" style="font-weight: bold; color: #0056b3;">
+            <input type="text" id="meno-zakaznika" placeholder="Meno / Názov firmy">
+            <input type="text" id="ulica-zakaznika" placeholder="Ulica a číslo">
+            <input type="text" id="mesto-zakaznika" placeholder="PSČ a Mesto">
+            <div class="flex-row">
+                <input type="text" id="ico-zakaznika" placeholder="IČO (nepovinné)" style="flex: 1;">
+                <input type="text" id="dic-zakaznika" placeholder="DIČ (nepovinné)" style="flex: 1;">
+            </div>
+            <input type="text" id="icdph-zakaznika" placeholder="IČ DPH (nepovinné)">
+            <div class="flex-row">
+                <input type="text" id="telefon-zakaznika" placeholder="Telefón">
+                <input type="email" id="email-zakaznika" placeholder="E-mail">
+            </div>
+        </div>
+
+        <div class="card" style="border-left: 4px solid #0056b3;">
+            <h3 style="margin-top: 0; margin-bottom: 10px;">Položky ponuky</h3>
+            <div id="zoznam-poloziek"></div>
+            <button type="button" class="btn-primary" id="pridat-polozku-btn" style="margin-top: 10px;">+ Pridať položku</button>
+        </div>
+        
+        <div class="card" style="border-left: 4px solid #dc2626; background-color: #fef2f2;">
+            <h3 style="margin-top: 0; margin-bottom: 10px; color: #dc2626;">Zľavy</h3>
+            <div id="zoznam-zliav"></div>
+            <button type="button" class="btn-danger" id="pridat-zlavu-btn" style="margin-top: 10px;">+ Pridať zľavu</button>
+        </div>
+
+        <div class="card" style="background-color: #f8fafc; border: 2px solid #1e293b;">
+            <h3 style="margin-top: 0; text-align: center;">Celková rekapitulácia</h3>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 16px;">
+                <span>Suma pred zľavami:</span>
+                <span id="suma-pred-zlavami" style="font-weight: bold;">0.00 €</span>
+            </div>
+            <div id="zobrazenie-aplikovanych-zliav" style="border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 10px;"></div>
+            <div id="zobrazenie-zaklad-bez-dph" style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 16px;">
+                <span>Základ bez DPH:</span>
+                <span id="zaklad-bez-dph">0.00 €</span>
+            </div>
+            <div id="zobrazenie-dph" style="display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 16px;">
+                <span>DPH (23%):</span>
+                <span id="hodnota-dph">0.00 €</span>
+            </div>
+            <div style="text-align: center; margin-top: 10px;">
+                <h2 style="margin: 0; color: #dc2626; font-size: 24px;">SPOLU: <span id="konecna-suma">0.00</span> €</h2>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-direction: column;">
+            <button id="ulozit-archiv-btn" class="btn-success">💾 Uložiť do Archívu</button>
+            <div style="display: flex; gap: 10px;">
+                <button id="btn-stiahnut-pdf" class="btn-secondary" style="flex: 1;">📄 Stiahnuť PDF</button>
+                <button id="btn-zdielat-pdf" class="btn-primary" style="flex: 1;">📤 Zdieľať PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-katalog" class="tab-content">
+        <h2>📚 Správa katalógu</h2>
+        <div class="card" id="form-katalog-polozka">
+            <h3 id="katalog-form-nadpis">Pridať do katalógu</h3>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <button id="btn-typ-polozka" class="btn-primary btn-small" style="flex: 1;">Položka</button>
+                <button id="btn-typ-balik" class="btn-secondary btn-small" style="flex: 1;">Balíček</button>
+            </div>
+            
+            <input type="hidden" id="katalog-uprava-id" value="">
+            <input type="hidden" id="katalog-typ-vstupu" value="polozka">
+            
+            <div id="katalog-sekcia-polozka">
+                <select id="katalog-kategoria">
+                    <option value="zariadenie">Zariadenie</option>
+                    <option value="material">Materiál</option>
+                    <option value="praca">Práca / Služba</option>
+                </select>
+                
+                <div class="flex-row">
+                    <input type="text" id="katalog-nazov" placeholder="Názov položky" style="flex: 3;">
+                    <select id="katalog-mj" style="flex: 1;">
+                        <option value="ks">ks</option>
+                        <option value="m">m</option>
+                        <option value="m2">m²</option>
+                        <option value="hod">hod</option>
+                        <option value="bal">bal</option>
+                        <option value="kpl">kpl</option>
+                    </select>
+                </div>
+                <input type="number" id="katalog-cena" placeholder="Cena bez DPH (€)">
+            </div>
+
+            <div id="katalog-sekcia-balik" style="display: none;">
+                <input type="text" id="balik-nazov" placeholder="Názov balíčka (napr. Klimatizácia 3.5kW)" style="font-weight: bold; border-color: #0056b3;">
+                <div style="background: #f8fafc; padding: 10px; border: 1px dashed #9ca3af; border-radius: 6px; margin-bottom: 10px;">
+                    <label>Obsah balíčka (klikni do názvu pre vyhľadávanie):</label>
+                    <div id="zoznam-poloziek-balika"></div>
+                    <button type="button" id="pridat-do-balika-btn" class="btn-secondary btn-small" style="width: 100%; margin-top: 10px;">+ Pridať riadok do balíčka</button>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button id="zrusit-upravu-btn" class="btn-secondary" style="display: none; flex: 0.5;">Zrušiť</button>
+                <button id="ulozit-do-katalogu-btn" class="btn-primary" style="flex: 1;">Uložiť do katalógu</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Uložené v katalógu</h3>
+            <div id="zoznam-v-katalogu"></div>
+        </div>
+    </div>
+
+    <div id="tab-archiv" class="tab-content">
+        <h2>📁 Archív ponúk</h2>
+        <div class="card"><div id="zoznam-archivu"></div></div>
+    </div>
+
+    <div id="tab-nastavenia" class="tab-content">
+        <h2>⚙️ Nastavenia</h2>
+        <div class="card">
+            <h3>Môj profil</h3>
+            <input type="text" id="moja-firma" placeholder="Názov firmy / Tvoje meno">
+            <input type="text" id="moja-ulica" placeholder="Ulica a číslo">
+            <input type="text" id="moje-mesto" placeholder="PSČ a Mesto">
+            
+            <div class="flex-row">
+                <input type="text" id="moje-ico" placeholder="IČO" style="flex: 1;">
+                <input type="text" id="moje-dic" placeholder="DIČ" style="flex: 1;">
+            </div>
+            
+            <label style="display: flex; align-items: center; gap: 10px; font-weight: normal; margin: 15px 0;">
+                <input type="checkbox" id="som-platca-dph" style="width: 20px; height: 20px;"> Som platca DPH
+            </label>
+            <input type="text" id="moje-ic-dph" placeholder="IČ DPH" style="display: none;">
+            <input type="text" id="moj-telefon" placeholder="Kontaktný telefón">
+            <input type="email" id="moj-email" placeholder="E-mail">
+            <button id="ulozit-profil-btn" class="btn-primary" style="margin-top: 10px;">Uložiť profil</button>
+        </div>
+
+        <div class="card">
+            <h3>Záloha a prenos dát</h3>
+            <p style="font-size: 14px; color: #4b5563;">Stiahni si všetky dáta (katalóg, archív, profil) do súboru, alebo ich obnov na inom zariadení.</p>
+            <button id="export-btn" class="btn-secondary" style="margin-bottom: 15px;">⬇️ Exportovať dáta (.json)</button>
+            
+            <div style="border-top: 1px dashed #d1d5db; padding-top: 15px;">
+                <label>Obnoviť dáta zo zálohy:</label>
+                <input type="file" id="import-file" accept=".json" style="margin-bottom: 10px; font-size: 14px;">
+                <button id="import-btn" class="btn-danger">⬆️ Importovať dáta</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="prepniTab('tab-ponuka', this)"><span>📝</span><span>Ponuka</span></div>
+        <div class="nav-item" onclick="prepniTab('tab-katalog', this)"><span>📚</span><span>Katalóg</span></div>
+        <div class="nav-item" onclick="prepniTab('tab-archiv', this)"><span>📁</span><span>Archív</span></div>
+        <div class="nav-item" onclick="prepniTab('tab-nastavenia', this)"><span>⚙️</span><span>Nastavenia</span></div>
+    </div>
+
+    <script src="logo-firmy.js"></script>
+    <script src="app.js"></script>
+    <script>
+        function prepniTab(tabId, element) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+            window.scrollTo(0, 0); 
+        }
+    </script>
+</body>
+</html>
