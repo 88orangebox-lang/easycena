@@ -4,38 +4,73 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>EasyCena</title>
-    <link rel="manifest" href="site.webmanifest">
+    <link rel="icon" type="image/png" href="favicon-96x96.png" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="shortcut icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
     <meta name="theme-color" content="#0056b3">
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="Roboto-Regular-normal.js"></script>
 
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #f3f4f6; color: #111827; margin: 0; padding: 0; padding-bottom: 80px; }
-        h1, h2, h3, h4 { margin-top: 0; color: #111827; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #121212; color: #f9fafb; margin: 0; padding: 0; padding-bottom: 80px; }
+        h1, h2, h3, h4 { margin-top: 0; color: #ffffff; }
         .tab-content { display: none; padding: 15px; max-width: 600px; margin: 0 auto; }
         .tab-content.active { display: block; }
-        .card { background: #ffffff; border: 2px solid #d1d5db; border-radius: 8px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        input[type="text"], input[type="number"], input[type="email"], select { width: 100%; padding: 12px; margin-bottom: 12px; border: 2px solid #9ca3af; border-radius: 6px; font-size: 16px; color: #111827; box-sizing: border-box; }
-        input:focus, select:focus { border-color: #0056b3; outline: none; box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.2); }
-        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #374151; }
-        button { padding: 14px 15px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; width: 100%; box-sizing: border-box; }
-        .btn-primary { background-color: #0056b3; color: white; }
-        .btn-danger { background-color: #dc2626; color: white; }
-        .btn-success { background-color: #16a34a; color: white; }
-        .btn-secondary { background-color: #e5e7eb; color: #111827; border: 2px solid #d1d5db; }
-        .btn-small { width: auto; padding: 8px 12px; font-size: 14px; }
+        
+        /* Karty s tmavým pozadím */
+        .card { background: #1e1e1e !important; border: 1px solid #333333 !important; border-radius: 8px; padding: 15px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.4); color: #e5e7eb !important; }
+        
+        /* Profesionálne nadpisy v kartách (Biely text, žltý pásik vľavo) */
+        .card h3 { color: #ffffff !important; border-left: 4px solid #facc15; padding-left: 10px; text-transform: uppercase; font-size: 15px; letter-spacing: 1px; margin-bottom: 15px; }
+        
+        /* Políčka na vpisovanie */
+        input[type="text"], input[type="number"], input[type="email"], select { width: 100%; padding: 12px; margin-bottom: 12px; background-color: #2d2d2d !important; border: 1px solid #4b5563 !important; border-radius: 6px; font-size: 16px; color: #ffffff !important; box-sizing: border-box; transition: all 0.2s; }
+        input:focus, select:focus { border-color: #facc15 !important; outline: none; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2) !important; }
+        input::placeholder { color: #6b7280 !important; }
+        
+        /* Oprava Chrome Autofill (aby políčka nesvietili na bielo) */
+        input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #2d2d2d inset !important; -webkit-text-fill-color: #ffffff !important; }
+        
+        /* Technické popisky (Labels) */
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 12px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        /* Tlačidlá */
+        button { padding: 14px 15px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; width: 100%; box-sizing: border-box; transition: background-color 0.2s; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-primary { background-color: #facc15 !important; color: #111827 !important; }
+        .btn-primary:active { background-color: #eab308 !important; }
+        .btn-danger { background-color: #ef4444 !important; color: #ffffff !important; }
+        .btn-success { background-color: #22c55e !important; color: #ffffff !important; }
+        .btn-secondary { background-color: #374151 !important; color: #ffffff !important; border: 1px solid #4b5563 !important; }
+        .btn-small { width: auto; padding: 8px 12px; font-size: 13px; }
+        
         .flex-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
         .flex-row input, .flex-row select { margin-bottom: 0; padding: 10px; }
-        .polozka-riadok { border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px; }
+        
+        /* Riadky s položkami v ponuke */
+        .polozka-riadok { border-bottom: 1px solid #333333; padding-bottom: 15px; margin-bottom: 15px; }
         .polozka-riadok:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
-        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #ffffff; border-top: 2px solid #d1d5db; display: flex; justify-content: space-around; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
-        .nav-item { flex: 1; text-align: center; padding: 12px 0; color: #6b7280; font-weight: bold; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-        .nav-item.active { color: #0056b3; border-top: 3px solid #0056b3; margin-top: -2px; }
+        
+        /* Tlačidlá + a - v položkách */
+        .mnoz-minus, .mnoz-plus { background-color: #374151 !important; color: #facc15 !important; border-color: #4b5563 !important; }
+        
+        /* Spodné navigačné menu */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background-color: #1e1e1e; border-top: 1px solid #333333; display: flex; justify-content: space-around; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-item { flex: 1; text-align: center; padding: 12px 0; color: #6b7280; font-weight: bold; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: color 0.2s; text-transform: uppercase; }
+        .nav-item.active { color: #facc15; border-top: 3px solid #facc15; margin-top: -2px; }
         .nav-icon { font-size: 20px; }
-        #vlastny-nasepkavac { position: absolute; display: none; background: white; border: 2px solid #0056b3; border-radius: 0 0 6px 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); z-index: 1001; max-height: 250px; overflow-y: auto; }
-        .nasepkavac-polozka { padding: 12px; border-bottom: 1px solid #e5e7eb; cursor: pointer; }
-        .zlavovy-riadok { display: flex; justify-content: space-between; color: #dc2626; font-size: 14px; margin-bottom: 5px; }
+        
+        /* Našepkávač z katalógu */
+        #vlastny-nasepkavac { position: absolute; display: none; background: #2d2d2d; border: 2px solid #facc15; border-radius: 0 0 6px 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.5); z-index: 1001; max-height: 250px; overflow-y: auto; color: #ffffff; }
+        .nasepkavac-polozka { padding: 12px; border-bottom: 1px solid #4b5563; cursor: pointer; }
+        .nasepkavac-polozka:hover { background-color: #374151; }
+        
+        /* Všeobecné texty, podnadpisy a malé texty */
+        p, small { color: #9ca3af !important; }
+        .zlavovy-riadok { display: flex; justify-content: space-between; color: #ef4444; font-size: 14px; margin-bottom: 5px; }
+        strong { color: #facc15 !important; }
     </style>
 </head>
 <body>
@@ -75,15 +110,16 @@
         </div>
 
         <div class="card" style="background-color: #f8fafc; border: 2px solid #1e293b;">
-            <h3 style="margin-top: 0; text-align: center;">Celková rekapitulácia</h3>
-            <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 16px;">
-                <span>Suma pred zľavami:</span>
-                <span id="suma-pred-zlavami" style="font-weight: bold;">0.00 €</span>
-            </div>
-            <div id="zobrazenie-aplikovanych-zliav" style="border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px; margin-bottom: 10px;"></div>
+            <h3 style="margin-top: 0; text-align: center; color: #0056b3;">Rekapitulácia kategórií</h3>
+            <div id="rekapitulacia-kategorie" style="margin-bottom: 15px;">
+                </div>
+
+            <h3 style="margin-top: 15px; padding-top: 15px; border-top: 2px solid #cbd5e1; text-align: center;">Celková suma ponuky</h3>
+            <div id="zobrazenie-aplikovanych-zliav-global" style="margin-bottom: 5px;"></div>
+            
             <div id="zobrazenie-zaklad-bez-dph" style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 16px;">
                 <span>Základ bez DPH:</span>
-                <span id="zaklad-bez-dph">0.00 €</span>
+                <span id="zaklad-bez-dph" style="font-weight: bold;">0.00 €</span>
             </div>
             <div id="zobrazenie-dph" style="display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 16px;">
                 <span>DPH (23%):</span>
@@ -167,6 +203,16 @@
         <h2>⚙️ Nastavenia</h2>
         <div class="card">
             <h3>Môj profil</h3>
+
+            <div style="margin-bottom: 15px; border-bottom: 1px dashed #d1d5db; padding-bottom: 15px;">
+                <label style="font-size: 14px; color: #4b5563; display: block; margin-bottom: 5px;">Logo firmy (zobrazí sa v PDF):</label>
+                <input type="file" id="nahrat-logo" accept="image/png, image/jpeg" style="margin-bottom: 10px; padding: 5px; font-size: 14px;">
+                <div id="logo-nahlad-box" style="display: none; align-items: flex-end; gap: 10px;">
+                    <img id="logo-preview" src="" style="max-height: 50px; border: 1px solid #ccc; border-radius: 4px; padding: 2px; background: white;">
+                    <button type="button" id="zmazat-logo-btn" class="btn-danger btn-small">Odstrániť logo</button>
+                </div>
+                <small style="color: #6b7280; font-size: 12px;">Odporúčaný formát: PNG bez pozadia alebo JPG.</small>
+            </div>
             <input type="text" id="moja-firma" placeholder="Názov firmy / Tvoje meno">
             <input type="text" id="moja-ulica" placeholder="Ulica a číslo">
             <input type="text" id="moje-mesto" placeholder="PSČ a Mesto">
@@ -182,10 +228,23 @@
             <input type="text" id="moje-ic-dph" placeholder="IČ DPH" style="display: none;">
             <input type="text" id="moj-telefon" placeholder="Kontaktný telefón">
             <input type="email" id="moj-email" placeholder="E-mail">
+
+            <div style="margin-top: 15px; margin-bottom: 5px; display: flex; gap: 10px;">
+                <div style="flex: 2;">
+                    <label for="profil-sablona-cisla" style="font-size: 14px; color: #4b5563; display: block; margin-bottom: 5px;">Formát číslovania:</label>
+                    <input type="text" id="profil-sablona-cisla" placeholder="Napr. CP-{ROK}-{CISLO}">
+                </div>
+                <div style="flex: 1;">
+                    <label for="profil-pocitadlo" style="font-size: 14px; color: #4b5563; display: block; margin-bottom: 5px;">Nasledujúce číslo:</label>
+                    <input type="number" id="profil-pocitadlo" min="1" placeholder="Napr. 1">
+                </div>
+            </div>
+            <small style="display: block; font-size: 12px; color: #6b7280; margin-bottom: 15px;">Použi <b>{ROK}</b> pre aktuálny rok a <b>{CISLO}</b> pre poradové číslo. Ak začínaš uprostred roka, prepíš si nasledujúce číslo.</small>
+
             <button id="ulozit-profil-btn" class="btn-primary" style="margin-top: 10px;">Uložiť profil</button>
         </div>
 
-        <div class="card">
+<div class="card">
             <h3>Záloha a prenos dát</h3>
             <p style="font-size: 14px; color: #4b5563;">Stiahni si všetky dáta (katalóg, archív, profil) do súboru, alebo ich obnov na inom zariadení.</p>
             <button id="export-btn" class="btn-secondary" style="margin-bottom: 15px;">⬇️ Exportovať dáta (.json)</button>

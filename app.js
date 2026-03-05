@@ -18,10 +18,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ==========================================
-// ROBUSTNÝ AUTOSAVE A ČÍSLOVANIE (NOVÝ SYSTÉM)
+// ROBUSTNÝ AUTOSAVE A ČÍSLOVANIE
 // ==========================================
 function ulozRozpracovanuPonuku() {
-    // Odteraz si pamätáme presné dáta, nie krehké HTML poradie
     const polozky = [];
     document.querySelectorAll('.polozka-riadok').forEach(r => {
         polozky.push({
@@ -75,33 +74,14 @@ function obnovRozpracovanuPonuku() {
         document.getElementById('zoznam-zliav').innerHTML = '';
 
         if (data.polozky && Array.isArray(data.polozky)) {
-            // Načítanie nového, stabilného formátu
             data.polozky.forEach(p => pridajRiadok(p.kategoria, p.nazov, p.mnozstvo, p.mj, p.cena));
             if (data.zlavy && Array.isArray(data.zlavy)) {
                 data.zlavy.forEach(z => pridajZlavu(z.typ, z.hodnota));
             }
         } else if (data.polozkyHTML !== undefined) {
-            // ZÁCHRANA: Ak je to stará ponuka z archívu (uložená ako HTML)
             document.getElementById('zoznam-poloziek').innerHTML = data.polozkyHTML;
             document.getElementById('zoznam-zliav').innerHTML = data.zlavyHTML || '';
             document.querySelectorAll('.polozka-riadok, .zlava-riadok').forEach(pripojUdalostiRiadku);
-            
-            if (data.inputValues) {
-                const currentInputs = document.querySelectorAll('#tab-ponuka input, #tab-ponuka select');
-                const isOldFormat = data.dic === undefined; // Zistenie, či bola ponuka uložená pred pridaním DIČ
-                
-                currentInputs.forEach((el, index) => {
-                    let oldIndex = index;
-                    if (isOldFormat && index >= 5) {
-                        if (index === 5) return; // Preskočíme nové DIČ
-                        oldIndex = index - 1; // Matematicky posunieme index späť
-                    }
-                    if (data.inputValues[oldIndex] !== undefined) {
-                        el.value = data.inputValues[oldIndex];
-                    }
-                });
-            }
-            // Okamžite preuložíme do nového formátu
             ulozRozpracovanuPonuku();
         }
     } else {
@@ -110,16 +90,22 @@ function obnovRozpracovanuPonuku() {
 }
 
 function generujNoveCislo() {
-    const rok = new Date().getFullYear();
-    let poradie = 1;
-    if (archiv.length > 0) {
-        const posledneCislo = archiv[0].cislo;
-        const casti = posledneCislo.split('-');
-        if (casti.length === 3 && casti[1] == rok) {
-            poradie = parseInt(casti[2]) + 1;
-        }
+    let profil = JSON.parse(localStorage.getItem('easycena_profil')) || {};
+    let sablona = profil.sablonaCisla || 'CP-{ROK}-{CISLO}';
+
+    let aktualnyRok = new Date().getFullYear();
+    let pocitadlo = JSON.parse(localStorage.getItem('pocitadloPonuk')) || { rok: aktualnyRok, pocet: 0 };
+
+    if (pocitadlo.rok !== aktualnyRok) {
+        pocitadlo.rok = aktualnyRok;
+        pocitadlo.pocet = 0;
     }
-    document.getElementById('cislo-ponuky').value = `CP-${rok}-${poradie.toString().padStart(3, '0')}`;
+
+    let nasledujuceCislo = pocitadlo.pocet + 1;
+    let naformatovaneCislo = nasledujuceCislo.toString().padStart(3, '0');
+
+    let vysledneCislo = sablona.replace('{ROK}', aktualnyRok).replace('{CISLO}', naformatovaneCislo);
+    document.getElementById('cislo-ponuky').value = vysledneCislo;
 }
 
 document.getElementById('tab-ponuka').addEventListener('input', ulozRozpracovanuPonuku);
@@ -135,15 +121,18 @@ document.getElementById('pridat-polozku-btn').addEventListener('click', () => {
 function pridajRiadok(kategoria = 'material', nazov = '', mnozstvo = 1, mj = 'ks', cena = '') {
     const div = document.createElement('div');
     div.className = 'polozka-riadok flex-row';
-    
     div.dataset.kategoria = kategoria;
     div.dataset.mj = mj;
     
     div.innerHTML = `
-        <input type="text" class="polozka-nazov" placeholder="Názov položky (Balíčka)" value="${nazov}" style="flex: 3;">
-        <input type="number" class="polozka-cena" value="${cena}" min="0" step="0.01" style="flex: 1.2;" placeholder="€/MJ">
-        <input type="number" class="polozka-mnozstvo" value="${mnozstvo}" min="1" style="flex: 0.8;" placeholder="Počet">
-        <button type="button" class="btn-danger btn-small zmazat-riadok-btn" style="flex: 0.5;">X</button>
+        <input type="text" class="polozka-nazov" placeholder="Názov položky (Balíčka)" value="${nazov}" style="flex: 2.5;">
+        <input type="number" class="polozka-cena" value="${cena}" min="0" step="0.01" style="flex: 1; background-color: #1e1e1e; cursor: pointer; color: #9ca3af; border: 1px solid #4b5563;" placeholder="€/MJ" readonly title="Klikni pre manuálnu úpravu ceny">
+        <div style="display: flex; flex: 1.5; min-width: 80px;">
+            <button type="button" class="mnoz-minus" style="padding: 0 10px; border-radius: 6px 0 0 6px; border: 2px solid #9ca3af; border-right: none; margin: 0; font-weight: bold; font-size: 18px; background: #e5e7eb; color: #111827; cursor: pointer;">-</button>
+            <input type="number" class="polozka-mnozstvo" value="${mnozstvo}" min="1" style="width: 100%; text-align: center; border-radius: 0; margin: 0; padding: 10px 0; border-left: none; border-right: none;" placeholder="Počet">
+            <button type="button" class="mnoz-plus" style="padding: 0 10px; border-radius: 0 6px 6px 0; border: 2px solid #9ca3af; border-left: none; margin: 0; font-weight: bold; font-size: 18px; background: #e5e7eb; color: #111827; cursor: pointer;">+</button>
+        </div>
+        <button type="button" class="btn-danger btn-small zmazat-riadok-btn" style="flex: 0.5; margin-left: 5px;">X</button>
     `;
     document.getElementById('zoznam-poloziek').appendChild(div);
     pripojUdalostiRiadku(div);
@@ -172,16 +161,67 @@ function pridajZlavu(typ = 'globalna', hodnota = 0) {
 }
 
 function pripojUdalostiRiadku(div) {
+    // Reakcia na manuálne prepísanie
     div.querySelectorAll('input, select').forEach(input => {
         input.addEventListener('input', prepocitajSumy);
     });
     
+    // Zmazanie riadku
     div.querySelector('.zmazat-riadok-btn').addEventListener('click', () => {
         div.remove();
         prepocitajSumy();
         ulozRozpracovanuPonuku();
     });
+
+    // --- OCHRANA CENY (ZAMKNUTIE / ODOMKNUTIE) ---
+    const cenaInput = div.querySelector('.polozka-cena');
+    if (cenaInput) {
+        cenaInput.addEventListener('click', () => {
+            if (cenaInput.hasAttribute('readonly')) {
+                if (confirm('Chceš manuálne upraviť jednotkovú cenu tejto položky?')) {
+                    cenaInput.removeAttribute('readonly');
+                    cenaInput.style.backgroundColor = '#2d2d2d';
+                    cenaInput.style.color = '#ffffff';
+                    cenaInput.style.borderColor = '#facc15';
+                    cenaInput.focus();
+                }
+            }
+        });
+        
+        cenaInput.addEventListener('blur', () => {
+            cenaInput.setAttribute('readonly', 'true');
+            cenaInput.style.backgroundColor = '#1e1e1e';
+            cenaInput.style.color = '#9ca3af';
+            cenaInput.style.borderColor = '#4b5563';
+        });
+    }
+    // ---------------------------------------------
     
+    // --- LOGIKA PRE TLAČIDLÁ + a - ---
+    const mnozInput = div.querySelector('.polozka-mnozstvo');
+    const minusBtn = div.querySelector('.mnoz-minus');
+    const plusBtn = div.querySelector('.mnoz-plus');
+
+    if (mnozInput && minusBtn && plusBtn) {
+        minusBtn.addEventListener('click', () => {
+            let aktualne = parseFloat(mnozInput.value) || 0;
+            if (aktualne > 1) { // Nedovolíme ísť do nuly alebo mínusu
+                mnozInput.value = aktualne - 1;
+                prepocitajSumy();
+                ulozRozpracovanuPonuku();
+            }
+        });
+
+        plusBtn.addEventListener('click', () => {
+            let aktualne = parseFloat(mnozInput.value) || 0;
+            mnozInput.value = aktualne + 1;
+            prepocitajSumy();
+            ulozRozpracovanuPonuku();
+        });
+    }
+    // --------------------------------------
+    
+    // Našepkávač
     const nazovInput = div.querySelector('.polozka-nazov');
     if (nazovInput) {
         nazovInput.addEventListener('focus', (e) => ukazNasepkavac(e.target, true));
@@ -217,7 +257,6 @@ function ukazNasepkavac(inputElement, vsetko = false) {
     nasepkavacDiv.innerHTML = '';
     
     const jeVBaliku = inputElement.classList.contains('b-nazov');
-    
     const zoradenyKatalog = [...katalog].sort((a, b) => a.nazov.localeCompare(b.nazov, 'sk'));
     const zhody = zoradenyKatalog.filter(p => {
         if (jeVBaliku && p.typ === 'balik') return false;
@@ -239,7 +278,6 @@ function ukazNasepkavac(inputElement, vsetko = false) {
             
             div.onmousedown = (e) => {
                 e.preventDefault(); 
-                
                 if (jeVBaliku) {
                     const riadok = inputElement.closest('.balik-polozka-riadok');
                     inputElement.value = polozka.nazov;
@@ -250,7 +288,6 @@ function ukazNasepkavac(inputElement, vsetko = false) {
                     }
                 } else {
                     const riadok = inputElement.closest('.polozka-riadok');
-                    
                     if (polozka.typ === 'balik' && polozka.polozky) {
                         polozka.polozky.forEach((p, i) => {
                             if (i === 0) {
@@ -293,8 +330,8 @@ function schovajNasepkavac() { nasepkavacDiv.style.display = 'none'; }
 // ==========================================
 function prepocitajSumy() {
     let hrubeSumy = { zariadenie: 0, material: 0, praca: 0 };
-    let celkovaSumaPred = 0;
-
+    
+    // Zrátame hrubé sumy podľa kategórií
     document.querySelectorAll('.polozka-riadok').forEach(riadok => {
         const kategoria = riadok.dataset.kategoria || 'material';
         const mnoz = parseFloat(riadok.querySelector('.polozka-mnozstvo').value) || 0;
@@ -302,10 +339,10 @@ function prepocitajSumy() {
         
         if(hrubeSumy[kategoria] !== undefined) {
             hrubeSumy[kategoria] += (mnoz * cena);
-            celkovaSumaPred += (mnoz * cena);
         }
     });
 
+    // Zistíme zľavy
     let zlavyPerc = { zariadenie: 0, material: 0, praca: 0, globalna: 0 };
     document.querySelectorAll('.zlava-riadok').forEach(riadok => {
         const typ = riadok.querySelector('.zlava-typ').value;
@@ -313,33 +350,61 @@ function prepocitajSumy() {
         if(typ && hodnota > 0) zlavyPerc[typ] += hodnota;
     });
 
-    let aplikovaneZlavyHtml = '';
-    let zakladPredGlobalnou = 0;
+    const platcaDPH = document.getElementById('som-platca-dph').checked;
+    const sadzbaDPH = 0.23;
 
+    let kategHtml = '';
+    let zakladPredGlobalnou = 0;
+    const nazvyKategorii = { zariadenie: 'Zariadenia', material: 'Inštalačný materiál', praca: 'Práca a Služby' };
+
+    // Vykreslenie pre každú kategóriu zvlášť
     ['zariadenie', 'material', 'praca'].forEach(kat => {
         let medzisucet = hrubeSumy[kat];
-        if (zlavyPerc[kat] > 0 && medzisucet > 0) {
+        if (medzisucet > 0) {
             let zlavaSuma = medzisucet * (zlavyPerc[kat] / 100);
-            medzisucet -= zlavaSuma;
-            let nazovKat = kat === 'zariadenie' ? 'Zariadenia' : kat === 'material' ? 'Materiál' : 'Práca';
-            aplikovaneZlavyHtml += `<div class="zlavovy-riadok"><span>Zľava na ${nazovKat} (${zlavyPerc[kat]}%):</span><span>-${zlavaSuma.toFixed(2)} €</span></div>`;
+            let poZlave = medzisucet - zlavaSuma;
+            let dphSuma = platcaDPH ? poZlave * sadzbaDPH : 0;
+            let sDphSuma = poZlave + dphSuma;
+
+            zakladPredGlobalnou += poZlave;
+
+            kategHtml += `<div style="background: #2d2d2d; border: 1px solid #4b5563; border-radius: 6px; padding: 12px; margin-bottom: 12px;">`;
+            kategHtml += `<strong style="display: block; margin-bottom: 8px; color: #facc15; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px;">${nazvyKategorii[kat]}</strong>`;
+            
+            if (zlavaSuma > 0) {
+                kategHtml += `<div style="display: flex; justify-content: space-between; font-size: 13px; color: #9ca3af; margin-bottom: 3px;"><span>Pôvodná cena:</span><span>${medzisucet.toFixed(2)} €</span></div>`;
+                kategHtml += `<div style="display: flex; justify-content: space-between; font-size: 13px; color: #ef4444; margin-bottom: 8px;"><span>Zľava (${zlavyPerc[kat]}%):</span><span>-${zlavaSuma.toFixed(2)} €</span></div>`;
+            }
+            
+            if (platcaDPH) {
+                kategHtml += `<div style="display: flex; justify-content: space-between; font-size: 14px; color: #d1d5db; margin-bottom: 3px;"><span>Cena bez DPH:</span><span>${poZlave.toFixed(2)} €</span></div>`;
+                kategHtml += `<div style="display: flex; justify-content: space-between; font-size: 14px; color: #9ca3af; margin-bottom: 8px;"><span>DPH (23%):</span><span>${dphSuma.toFixed(2)} €</span></div>`;
+                kategHtml += `<div style="display: flex; justify-content: space-between; font-size: 16px; color: #ffffff; font-weight: bold; padding-top: 8px; border-top: 1px solid #4b5563;"><span>Spolu s DPH:</span><span>${sDphSuma.toFixed(2)} €</span></div>`;
+            } else {
+                kategHtml += `<div style="display: flex; justify-content: space-between; font-size: 16px; color: #ffffff; font-weight: bold; padding-top: 8px; border-top: 1px solid #4b5563;"><span>Cena spolu:</span><span>${poZlave.toFixed(2)} €</span></div>`;
+            }
+            kategHtml += `</div>`;
         }
-        zakladPredGlobalnou += medzisucet;
     });
 
+    document.getElementById('rekapitulacia-kategorie').innerHTML = kategHtml || '<div style="text-align: center; color: #6b7280; font-size: 14px;">Zatiaľ neboli pridané žiadne položky.</div>';
+
+    // Globálna matematika
     let zakladBezDPH = zakladPredGlobalnou;
+    let globalZlavaHtml = '';
+    
     if (zlavyPerc.globalna > 0 && zakladPredGlobalnou > 0) {
         let globalZlavaSuma = zakladPredGlobalnou * (zlavyPerc.globalna / 100);
         zakladBezDPH -= globalZlavaSuma;
-        aplikovaneZlavyHtml += `<div class="zlavovy-riadok"><span>Globálna zľava z celku (${zlavyPerc.globalna}%):</span><span>-${globalZlavaSuma.toFixed(2)} €</span></div>`;
+        globalZlavaHtml = `<div style="display: flex; justify-content: space-between; color: #dc2626; font-size: 14px;"><span>Globálna zľava z celku (${zlavyPerc.globalna}%):</span><span>-${globalZlavaSuma.toFixed(2)} €</span></div>`;
     }
+    document.getElementById('zobrazenie-aplikovanych-zliav-global').innerHTML = globalZlavaHtml;
 
-    const platcaDPH = document.getElementById('som-platca-dph').checked;
     let sumaDPH = 0;
     let konecnaSuma = zakladBezDPH;
 
     if (platcaDPH) {
-        sumaDPH = zakladBezDPH * 0.23;
+        sumaDPH = zakladBezDPH * sadzbaDPH;
         konecnaSuma = zakladBezDPH + sumaDPH;
         document.getElementById('zobrazenie-zaklad-bez-dph').style.display = 'flex';
         document.getElementById('zobrazenie-dph').style.display = 'flex';
@@ -348,8 +413,6 @@ function prepocitajSumy() {
         document.getElementById('zobrazenie-dph').style.display = 'none';
     }
 
-    document.getElementById('suma-pred-zlavami').innerText = celkovaSumaPred.toFixed(2) + ' €';
-    document.getElementById('zobrazenie-aplikovanych-zliav').innerHTML = aplikovaneZlavyHtml;
     document.getElementById('zaklad-bez-dph').innerText = zakladBezDPH.toFixed(2) + ' €';
     document.getElementById('hodnota-dph').innerText = sumaDPH.toFixed(2) + ' €';
     document.getElementById('konecna-suma').innerText = konecnaSuma.toFixed(2);
@@ -358,7 +421,6 @@ function prepocitajSumy() {
 // ==========================================
 // SPRÁVA KATALÓGU A BALÍČKOV
 // ==========================================
-
 document.getElementById('btn-typ-polozka').addEventListener('click', () => {
     document.getElementById('btn-typ-polozka').className = 'btn-primary btn-small';
     document.getElementById('btn-typ-balik').className = 'btn-secondary btn-small';
@@ -482,7 +544,6 @@ function dokonciUlozenieKatalogu() {
 function vykresliKatalog() {
     const zoznam = document.getElementById('zoznam-v-katalogu');
     zoznam.innerHTML = '';
-    
     const zoradenyKatalog = [...katalog].sort((a, b) => a.nazov.localeCompare(b.nazov, 'sk'));
     
     zoradenyKatalog.forEach((polozka) => {
@@ -520,38 +581,29 @@ function vykresliKatalog() {
 
 function upravKatalog(index) {
     const p = katalog[index];
-    
     document.getElementById('katalog-uprava-id').value = index;
     document.getElementById('zrusit-upravu-btn').style.display = 'block';
     window.scrollTo(0, 0);
 
     if (p.typ === 'balik') {
         document.getElementById('katalog-form-nadpis').innerText = 'Úprava balíčka';
-        
         document.getElementById('btn-typ-balik').className = 'btn-primary btn-small';
         document.getElementById('btn-typ-polozka').className = 'btn-secondary btn-small';
         document.getElementById('katalog-sekcia-polozka').style.display = 'none';
         document.getElementById('katalog-sekcia-balik').style.display = 'block';
         document.getElementById('katalog-typ-vstupu').value = 'balik';
-
         document.getElementById('balik-nazov').value = p.nazov;
         
         const zoznamBalika = document.getElementById('zoznam-poloziek-balika');
         zoznamBalika.innerHTML = ''; 
-        
-        p.polozky.forEach(pol => {
-            pridajRiadokDoBalika(pol.kategoria, pol.nazov, pol.mnozstvo, pol.mj, pol.cena);
-        });
-        
+        p.polozky.forEach(pol => pridajRiadokDoBalika(pol.kategoria, pol.nazov, pol.mnozstvo, pol.mj, pol.cena));
     } else {
         document.getElementById('katalog-form-nadpis').innerText = 'Úprava položky';
-        
         document.getElementById('btn-typ-polozka').className = 'btn-primary btn-small';
         document.getElementById('btn-typ-balik').className = 'btn-secondary btn-small';
         document.getElementById('katalog-sekcia-polozka').style.display = 'block';
         document.getElementById('katalog-sekcia-balik').style.display = 'none';
         document.getElementById('katalog-typ-vstupu').value = 'polozka';
-
         document.getElementById('katalog-kategoria').value = p.kategoria;
         document.getElementById('katalog-nazov').value = p.nazov;
         if(p.mj) document.getElementById('katalog-mj').value = p.mj;
@@ -592,6 +644,23 @@ document.getElementById('ulozit-archiv-btn').addEventListener('click', () => {
     archiv.unshift(data);
     localStorage.setItem('easycena_archiv', JSON.stringify(archiv));
     vykresliArchiv();
+
+    // Posun počítadla v archíve
+    let profil = JSON.parse(localStorage.getItem('easycena_profil')) || {};
+    let sablona = profil.sablonaCisla || 'CP-{ROK}-{CISLO}';
+    let aktualnyRok = new Date().getFullYear();
+    let pocitadlo = JSON.parse(localStorage.getItem('pocitadloPonuk')) || { rok: aktualnyRok, pocet: 0 };
+    
+    if (pocitadlo.rok !== aktualnyRok) {
+        pocitadlo.rok = aktualnyRok;
+        pocitadlo.pocet = 0;
+    }
+    
+    let ocakavaneCislo = sablona.replace('{ROK}', aktualnyRok).replace('{CISLO}', (pocitadlo.pocet + 1).toString().padStart(3, '0'));
+    if (data.cislo === ocakavaneCislo) {
+        pocitadlo.pocet += 1;
+        localStorage.setItem('pocitadloPonuk', JSON.stringify(pocitadlo));
+    }
     
     alert('Uložené v archíve.');
 });
@@ -601,14 +670,16 @@ function vykresliArchiv() {
     zoznam.innerHTML = '';
     archiv.forEach(ponuka => {
         const div = document.createElement('div');
-        div.style.borderBottom = "1px solid #e5e7eb";
+        div.style.borderBottom = "1px solid #333333"; // Tmavšia deliaca čiara pre dark mode
         div.style.padding = "15px 0";
         div.innerHTML = `
             <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                <strong style="color:#0056b3;">${ponuka.cislo || 'Bez-čísla'}</strong>
-                <strong>${ponuka.sumaZobrazena} €</strong>
+                <strong style="color:#facc15;">${ponuka.cislo || 'Bez-čísla'}</strong>
+                <strong style="color:#ffffff;">${ponuka.sumaZobrazena} €</strong>
             </div>
-            <div style="margin-bottom:10px; color:#4b5563;">${ponuka.meno || 'Neznámy zákazník'} (${ponuka.datum})</div>
+            <div style="margin-bottom:10px; color:#ffffff; font-size:15px;">
+                ${ponuka.meno || 'Neznámy zákazník'} <span style="color:#9ca3af; font-size:13px;">(${ponuka.datum})</span>
+            </div>
             <div style="display:flex; gap:10px;">
                 <button class="btn-secondary btn-small" onclick="nacitajZArchivu(${ponuka.id})" style="flex:1;">Otvoriť</button>
                 <button class="btn-danger btn-small" onclick="zmazZArchivu(${ponuka.id})">Zmazať</button>
@@ -655,9 +726,18 @@ document.getElementById('ulozit-profil-btn').addEventListener('click', () => {
         dph: document.getElementById('som-platca-dph').checked,
         icdph: document.getElementById('moje-ic-dph').value,
         telefon: document.getElementById('moj-telefon').value,
-        email: document.getElementById('moj-email').value
+        email: document.getElementById('moj-email').value,
+        sablonaCisla: document.getElementById('profil-sablona-cisla').value || 'CP-{ROK}-{CISLO}'
     };
     localStorage.setItem('easycena_profil', JSON.stringify(profil));
+    
+    let noveCislo = parseInt(document.getElementById('profil-pocitadlo').value) || 1;
+    let aktualnyRok = new Date().getFullYear();
+    let pocitadlo = JSON.parse(localStorage.getItem('pocitadloPonuk')) || { rok: aktualnyRok, pocet: 0 };
+    
+    pocitadlo.pocet = noveCislo - 1; 
+    localStorage.setItem('pocitadloPonuk', JSON.stringify(pocitadlo));
+    
     alert('Profil uložený.');
 });
 
@@ -674,7 +754,12 @@ function nacitajProfil() {
         document.getElementById('moje-ic-dph').style.display = profil.dph ? 'block' : 'none';
         document.getElementById('moj-telefon').value = profil.telefon || '';
         document.getElementById('moj-email').value = profil.email || '';
+        document.getElementById('profil-sablona-cisla').value = profil.sablonaCisla || 'CP-{ROK}-{CISLO}';
     }
+    
+    let aktualnyRok = new Date().getFullYear();
+    let pocitadlo = JSON.parse(localStorage.getItem('pocitadloPonuk')) || { rok: aktualnyRok, pocet: 0 };
+    document.getElementById('profil-pocitadlo').value = pocitadlo.pocet + 1;
 }
 
 document.getElementById('export-btn').addEventListener('click', () => {
@@ -710,6 +795,45 @@ document.getElementById('import-btn').addEventListener('click', () => {
     reader.readAsText(file);
 });
 
+// ==========================================
+// NAHRÁVANIE A SPRÁVA LOGA
+// ==========================================
+function vykresliNahladLoga() {
+    const logoBase64 = localStorage.getItem('easycena_logo');
+    const box = document.getElementById('logo-nahlad-box');
+    const img = document.getElementById('logo-preview');
+    
+    if (logoBase64) {
+        img.src = logoBase64;
+        box.style.display = 'flex';
+    } else {
+        box.style.display = 'none';
+        document.getElementById('nahrat-logo').value = '';
+    }
+}
+
+document.getElementById('nahrat-logo').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const vyslednyBase64 = event.target.result;
+        localStorage.setItem('easycena_logo', vyslednyBase64);
+        vykresliNahladLoga();
+        alert('Logo bolo úspešne nahraté.');
+    };
+    reader.readAsDataURL(file);
+});
+
+document.getElementById('zmazat-logo-btn').addEventListener('click', () => {
+    if(confirm('Naozaj chceš odstrániť logo?')) {
+        localStorage.removeItem('easycena_logo');
+        vykresliNahladLoga();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', vykresliNahladLoga);
 
 // ==========================================
 // GENEROVANIE PDF (S PODPOROU LOGA)
@@ -728,10 +852,25 @@ async function vygenerujPDF(akcia) {
     let y = 20;
     const cislo = document.getElementById('cislo-ponuky').value;
     
-    // INTELIGENTNÁ HLAVIČKA
-    if (typeof logoFirmyBase64 !== 'undefined' && logoFirmyBase64 !== '') {
-        // Ak máme logo, vložíme ho vľavo hore
-        doc.addImage(logoFirmyBase64, 'PNG', 20, 10, 40, 15);
+    let ulozeneLogo = localStorage.getItem('easycena_logo');
+    
+    if (ulozeneLogo) {
+        // 1. Najprv zistíme skutočné rozmery obrázka, aby sa nedeformoval
+        const imgProps = await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve({ w: img.width, h: img.height });
+            img.src = ulozeneLogo;
+        });
+
+        // 2. Vypočítame správny pomer strán (max. šírka 50, max. výška 18)
+        const maxSirka = 50;
+        const maxVyska = 18;
+        const pomer = Math.min(maxSirka / imgProps.w, maxVyska / imgProps.h);
+        const vyslednaSirka = imgProps.w * pomer;
+        const vyslednaVyska = imgProps.h * pomer;
+
+        // 3. Vykreslíme logo bez deformácie
+        doc.addImage(ulozeneLogo, 'PNG', 20, 10, vyslednaSirka, vyslednaVyska);
         
         // Nadpis dáme elegantne doprava
         doc.setFontSize(22);
@@ -742,9 +881,9 @@ async function vygenerujPDF(akcia) {
             doc.setTextColor(120, 120, 120); 
             doc.text(cislo, 190, 25, { align: "right" }); 
         }
-        y = 40; // Posunieme zvyšok textu nižšie, aby neprekrýval logo
+        y = 40; // Posunieme text nižšie, aby neprekrýval logo
     } else {
-        // Ak logo nemáme, použijeme pôvodný stredový dizajn
+        // Ak logo nie je, dáme nadpis na stred
         doc.setFontSize(22);
         doc.setTextColor(0, 86, 179);
         doc.text('CENOVÁ PONUKA', 105, y, { align: "center" });
@@ -809,12 +948,23 @@ async function vygenerujPDF(akcia) {
         document.querySelectorAll('.polozka-riadok').forEach(r => {
             const kategoria = r.dataset.kategoria || 'material';
             if (kategoria === hlKategoria) {
-                const nazov = r.querySelector('.polozka-nazov').value;
+                const nazov = r.querySelector('.polozka-nazov').value.trim();
                 const mnoz = parseFloat(r.querySelector('.polozka-mnozstvo').value) || 0;
                 const mj = r.dataset.mj || 'ks';
                 const cena = parseFloat(r.querySelector('.polozka-cena').value) || 0;
+                
                 if(nazov && mnoz > 0) {
-                    platneRiadky.push({nazov, mnoz, mj, cena, spolu: mnoz * cena});
+                    // Skontrolujeme, či položka s rovnakým názvom a cenou už v bloku je
+                    let existujuca = platneRiadky.find(p => p.nazov === nazov && p.cena === cena && p.mj === mj);
+                    
+                    if (existujuca) {
+                        // Ak existuje, len pripočítame množstvo a peniaze
+                        existujuca.mnoz += mnoz;
+                        existujuca.spolu += (mnoz * cena);
+                    } else {
+                        // Ak neexistuje, vytvoríme pre ňu nový riadok
+                        platneRiadky.push({nazov, mnoz, mj, cena, spolu: mnoz * cena});
+                    }
                     sumaBloku += (mnoz * cena);
                 }
             }
@@ -850,12 +1000,20 @@ async function vygenerujPDF(akcia) {
             doc.text(`${p.cena.toFixed(2)} €`, 150, y, { align: "right" });
             doc.text(`${p.spolu.toFixed(2)} €`, 188, y, { align: "right" });
             
-            doc.setDrawColor(230, 230, 230);
+           doc.setDrawColor(230, 230, 230);
             doc.line(20, y+2, 190, y+2);
             doc.setDrawColor(0,0,0);
             y += 8;
         });
         
+        // --- PRIDANÁ VÝRAZNÁ DELIACA ČIARA PRE ZHRNUTIE ---
+        y += 2;
+        doc.setDrawColor(0, 86, 179); // Naša firemná modrá
+        doc.setLineWidth(0.2); // Tenučká hrúbka, presne ako horná čiara kategórie
+        doc.line(115, y-4, 190, y-4); // Správna dĺžka – pekne zľava prekryje celé texty aj sumy
+        doc.setDrawColor(0, 0, 0); // Vrátenie farby na čiernu, aby texty neboli modré
+        // --------------------------------------------------
+
         if (zlavaKat > 0) {
             const hodnotaZlavy = sumaBloku * (zlavaKat / 100);
             doc.setTextColor(220, 38, 38);
@@ -866,10 +1024,31 @@ async function vygenerujPDF(akcia) {
             doc.setTextColor(0, 0, 0);
         }
         
-        doc.setFontSize(11);
-        doc.setTextColor(50, 50, 50);
-        doc.text(`Medzisúčet:`, 150, y, { align: "right" });
-        doc.text(`${sumaBloku.toFixed(2)} €`, 188, y, { align: "right" });
+        const platca = document.getElementById('som-platca-dph').checked;
+
+        if (platca) {
+            doc.setFontSize(10);
+            doc.setTextColor(120, 120, 120);
+            doc.text(`Cena bez DPH:`, 150, y, { align: "right" });
+            doc.text(`${sumaBloku.toFixed(2)} €`, 188, y, { align: "right" });
+            y += 6;
+
+            const dphKategorie = sumaBloku * 0.23;
+            doc.text(`DPH (23%):`, 150, y, { align: "right" });
+            doc.text(`${dphKategorie.toFixed(2)} €`, 188, y, { align: "right" });
+            y += 6;
+
+            const spoluSDph = sumaBloku + dphKategorie;
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            doc.text(`Spolu s DPH:`, 150, y, { align: "right" });
+            doc.text(`${spoluSDph.toFixed(2)} €`, 188, y, { align: "right" });
+        } else {
+            doc.setFontSize(11);
+            doc.setTextColor(50, 50, 50);
+            doc.text(`Cena spolu:`, 150, y, { align: "right" });
+            doc.text(`${sumaBloku.toFixed(2)} €`, 188, y, { align: "right" });
+        }
         y += 15;
         
         return sumaBloku;
