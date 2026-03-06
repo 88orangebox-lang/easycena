@@ -25,7 +25,15 @@
         
         /* Profesionálne nadpisy v kartách (Biely text, žltý pásik vľavo) */
         .card h3 { color: #ffffff !important; border-left: 4px solid #facc15; padding-left: 10px; text-transform: uppercase; font-size: 15px; letter-spacing: 1px; margin-bottom: 15px; }
-        
+        /* Úplné skrytie otravných šípok v číselných poliach */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
         /* Políčka na vpisovanie */
         input[type="text"], input[type="number"], input[type="email"], select { width: 100%; padding: 12px; margin-bottom: 12px; background-color: #2d2d2d !important; border: 1px solid #4b5563 !important; border-radius: 6px; font-size: 16px; color: #ffffff !important; box-sizing: border-box; transition: all 0.2s; }
         input:focus, select:focus { border-color: #facc15 !important; outline: none; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2) !important; }
@@ -165,6 +173,8 @@
                         <option value="ks">ks</option>
                         <option value="m">m</option>
                         <option value="m2">m²</option>
+                        <option value="m³">m³</option>
+                        <option value="kg">kg</option>
                         <option value="hod">hod</option>
                         <option value="bal">bal</option>
                         <option value="kpl">kpl</option>

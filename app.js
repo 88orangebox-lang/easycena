@@ -22,14 +22,35 @@ document.addEventListener('DOMContentLoaded', () => {
 // ==========================================
 function ulozRozpracovanuPonuku() {
     const polozky = [];
-    document.querySelectorAll('.polozka-riadok').forEach(r => {
-        polozky.push({
-            kategoria: r.dataset.kategoria || 'material',
-            mj: r.dataset.mj || 'ks',
-            nazov: r.querySelector('.polozka-nazov').value,
-            cena: r.querySelector('.polozka-cena').value,
-            mnozstvo: r.querySelector('.polozka-mnozstvo').value
-        });
+    Array.from(document.getElementById('zoznam-poloziek').children).forEach(dieta => {
+        if (dieta.classList.contains('balik-kontajner')) {
+            const polozkyBalika = [];
+            dieta.querySelectorAll('.polozka-riadok').forEach(r => {
+                polozkyBalika.push({
+                    kategoria: r.dataset.kategoria || 'material',
+                    mj: r.dataset.mj || 'ks',
+                    zakladneMnozstvo: r.dataset.zakladneMnozstvo || 0,
+                    nazov: r.querySelector('.polozka-nazov').value,
+                    cena: r.querySelector('.polozka-cena').value,
+                    mnozstvo: r.querySelector('.polozka-mnozstvo').value
+                });
+            });
+            polozky.push({
+                typRiadku: 'balik',
+                nazovBalika: dieta.dataset.nazovBalika,
+                nasobic: dieta.querySelector('.balik-nasobic').value,
+                polozky: polozkyBalika
+            });
+        } else if (dieta.classList.contains('polozka-riadok')) {
+            polozky.push({
+                typRiadku: 'polozka',
+                kategoria: dieta.dataset.kategoria || 'material',
+                mj: dieta.dataset.mj || 'ks',
+                nazov: dieta.querySelector('.polozka-nazov').value,
+                cena: dieta.querySelector('.polozka-cena').value,
+                mnozstvo: dieta.querySelector('.polozka-mnozstvo').value
+            });
+        }
     });
 
     const zlavy = [];
@@ -74,7 +95,13 @@ function obnovRozpracovanuPonuku() {
         document.getElementById('zoznam-zliav').innerHTML = '';
 
         if (data.polozky && Array.isArray(data.polozky)) {
-            data.polozky.forEach(p => pridajRiadok(p.kategoria, p.nazov, p.mnozstvo, p.mj, p.cena));
+            data.polozky.forEach(p => {
+                if (p.typRiadku === 'balik') {
+                    pridajBalikNaPlochu(p.nazovBalika, p.polozky, p.nasobic);
+                } else {
+                    pridajRiadok(p.kategoria, p.nazov, p.mnozstvo, p.mj, p.cena);
+                }
+            });
             if (data.zlavy && Array.isArray(data.zlavy)) {
                 data.zlavy.forEach(z => pridajZlavu(z.typ, z.hodnota));
             }
@@ -126,8 +153,11 @@ function pridajRiadok(kategoria = 'material', nazov = '', mnozstvo = 1, mj = 'ks
     
     div.innerHTML = `
         <input type="text" class="polozka-nazov" placeholder="Názov položky (Balíčka)" value="${nazov}" style="flex: 2.5;">
-        <input type="number" class="polozka-cena" value="${cena}" min="0" step="0.01" style="flex: 1; background-color: #1e1e1e; cursor: pointer; color: #9ca3af; border: 1px solid #4b5563;" placeholder="€/MJ" readonly title="Klikni pre manuálnu úpravu ceny">
-        <div style="display: flex; flex: 1.5; min-width: 80px;">
+        <div style="position: relative; flex: 1; display: flex;">
+            <input type="number" class="polozka-cena" value="${cena}" min="0" step="0.01" style="width: 100%; background-color: #1e1e1e; cursor: pointer; color: #9ca3af; border: 1px solid #4b5563; padding-right: 22px; box-sizing: border-box;" placeholder="€/MJ" readonly title="Klikni pre manuálnu úpravu ceny">
+            <span style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-weight: bold; pointer-events: none;">€</span>
+        </div>
+        <div style="display: flex; flex: 1.5; min-width: 120px;">
             <button type="button" class="mnoz-minus" style="padding: 0 10px; border-radius: 6px 0 0 6px; border: 2px solid #9ca3af; border-right: none; margin: 0; font-weight: bold; font-size: 18px; background: #e5e7eb; color: #111827; cursor: pointer;">-</button>
             <input type="number" class="polozka-mnozstvo" value="${mnozstvo}" min="1" style="width: 100%; text-align: center; border-radius: 0; margin: 0; padding: 10px 0; border-left: none; border-right: none;" placeholder="Počet">
             <button type="button" class="mnoz-plus" style="padding: 0 10px; border-radius: 0 6px 6px 0; border: 2px solid #9ca3af; border-left: none; margin: 0; font-weight: bold; font-size: 18px; background: #e5e7eb; color: #111827; cursor: pointer;">+</button>
@@ -137,7 +167,96 @@ function pridajRiadok(kategoria = 'material', nazov = '', mnozstvo = 1, mj = 'ks
     document.getElementById('zoznam-poloziek').appendChild(div);
     pripojUdalostiRiadku(div);
 }
+function pridajBalikNaPlochu(balikNazov, polozkyBalika, ulozenyNasobic = 1) {
+    const kontajner = document.createElement('div');
+    kontajner.className = 'balik-kontajner';
+    kontajner.dataset.nazovBalika = balikNazov;
+    kontajner.style.cssText = 'border: 1px solid #4b5563; border-radius: 8px; padding: 12px; margin-bottom: 15px; background: #1a1a1a; position: relative;';
 
+    // Hlavička balíka
+    kontajner.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 10px;">
+            <strong style="color: #facc15; font-size: 16px; text-transform: uppercase;">📦 ${balikNazov}</strong>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <span style="color: #9ca3af; font-size: 13px;">Celkom:</span>
+                <div style="display: flex; width: 110px;">
+                    <button type="button" class="balik-minus" style="flex: 1; padding: 6px; border-radius: 6px 0 0 6px; border: none; font-weight: bold; font-size: 16px; background: #374151; color: white; cursor: pointer;">-</button>
+                    <input type="text" class="balik-nasobic" value="${ulozenyNasobic}" readonly style="width: 40px; text-align: center; font-weight: bold; border: none; background: #2d2d2d; color: #facc15; font-size: 15px;">
+                    <button type="button" class="balik-plus" style="flex: 1; padding: 6px; border-radius: 0 6px 6px 0; border: none; font-weight: bold; font-size: 16px; background: #374151; color: white; cursor: pointer;">+</button>
+                </div>
+                <button type="button" class="btn-danger btn-small zmazat-balik-btn">X</button>
+            </div>
+        </div>
+        <div class="balik-polozky-obal" style="padding-left: 10px; border-left: 2px solid #333;"></div>
+    `;
+
+    document.getElementById('zoznam-poloziek').appendChild(kontajner);
+    const obal = kontajner.querySelector('.balik-polozky-obal');
+
+    // Vloženie položiek balíka
+    polozkyBalika.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'polozka-riadok flex-row v-baliku';
+        div.dataset.kategoria = p.kategoria;
+        div.dataset.mj = p.mj;
+        // Pamatáme si základnú normu pre Pravidlo C
+        div.dataset.zakladneMnozstvo = p.zakladneMnozstvo || p.mnozstvo; 
+        
+        div.innerHTML = `
+            <input type="text" class="polozka-nazov" value="${p.nazov}" style="flex: 2.5; background-color: transparent; border: 1px solid #333;">
+            <div style="position: relative; flex: 1; display: flex;">
+                <input type="number" class="polozka-cena" value="${p.cena}" min="0" step="0.01" style="width: 100%; background-color: #1e1e1e; cursor: pointer; color: #9ca3af; border: 1px solid #4b5563; padding-right: 22px; box-sizing: border-box;" readonly title="Klikni pre manuálnu úpravu">
+                <span style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-weight: bold; pointer-events: none;">€</span>
+            </div>
+            <div style="display: flex; flex: 1.5; min-width: 120px;">
+                <button type="button" class="mnoz-minus" style="padding: 0 10px; border-radius: 6px 0 0 6px; border: 1px solid #4b5563; border-right: none; margin: 0; background: #374151; color: white; cursor: pointer;">-</button>
+                <input type="number" class="polozka-mnozstvo" value="${p.mnozstvo}" min="0" step="0.01" style="width: 100%; text-align: center; border-radius: 0; margin: 0; padding: 10px 0; border: 1px solid #4b5563; border-left: none; border-right: none;" placeholder="Počet">
+                <button type="button" class="mnoz-plus" style="padding: 0 10px; border-radius: 0 6px 6px 0; border: 1px solid #4b5563; border-left: none; margin: 0; background: #374151; color: white; cursor: pointer;">+</button>
+            </div>
+            <button type="button" class="btn-danger btn-small zmazat-riadok-btn" style="flex: 0.5; margin-left: 5px;">X</button>
+        `;
+        obal.appendChild(div);
+        pripojUdalostiRiadku(div); // Aj vnútri balíka fungujú manuálne úpravy!
+    });
+
+    // Pravidlo C: Logika Dávkovacieho pripočítavania
+    kontajner.querySelector('.zmazat-balik-btn').addEventListener('click', () => {
+        kontajner.remove();
+        prepocitajSumy();
+        ulozRozpracovanuPonuku();
+    });
+
+    const inputNasobic = kontajner.querySelector('.balik-nasobic');
+    kontajner.querySelector('.balik-plus').addEventListener('click', () => {
+        inputNasobic.value = parseInt(inputNasobic.value) + 1;
+        kontajner.querySelectorAll('.polozka-riadok').forEach(riadok => {
+            const inputMnozstvo = riadok.querySelector('.polozka-mnozstvo');
+            const zaklad = parseFloat(riadok.dataset.zakladneMnozstvo) || 0;
+            const aktualne = parseFloat(inputMnozstvo.value) || 0;
+            // Prihodí normu k aktuálnemu stavu (zachováva manuálne rezervy)
+            inputMnozstvo.value = Number((aktualne + zaklad).toFixed(2)); 
+        });
+        prepocitajSumy();
+        ulozRozpracovanuPonuku();
+    });
+
+    kontajner.querySelector('.balik-minus').addEventListener('click', () => {
+        const nasobic = parseInt(inputNasobic.value);
+        if (nasobic > 1) {
+            inputNasobic.value = nasobic - 1;
+            kontajner.querySelectorAll('.polozka-riadok').forEach(riadok => {
+                const inputMnozstvo = riadok.querySelector('.polozka-mnozstvo');
+                const zaklad = parseFloat(riadok.dataset.zakladneMnozstvo) || 0;
+                const aktualne = parseFloat(inputMnozstvo.value) || 0;
+                let nove = aktualne - zaklad;
+                if (nove < 0) nove = 0; // Brzda, aby sme nešli do mínusu
+                inputMnozstvo.value = Number(nove.toFixed(2));
+            });
+            prepocitajSumy();
+            ulozRozpracovanuPonuku();
+        }
+    });
+}
 document.getElementById('pridat-zlavu-btn').addEventListener('click', () => {
     pridajZlavu();
     ulozRozpracovanuPonuku();
@@ -289,17 +408,8 @@ function ukazNasepkavac(inputElement, vsetko = false) {
                 } else {
                     const riadok = inputElement.closest('.polozka-riadok');
                     if (polozka.typ === 'balik' && polozka.polozky) {
-                        polozka.polozky.forEach((p, i) => {
-                            if (i === 0) {
-                                inputElement.value = p.nazov;
-                                riadok.querySelector('.polozka-cena').value = p.cena;
-                                riadok.querySelector('.polozka-mnozstvo').value = p.mnozstvo;
-                                riadok.dataset.kategoria = p.kategoria;
-                                riadok.dataset.mj = p.mj;
-                            } else {
-                                pridajRiadok(p.kategoria, p.nazov, p.mnozstvo, p.mj, p.cena);
-                            }
-                        });
+                        pridajBalikNaPlochu(polozka.nazov, polozka.polozky);
+                        riadok.remove(); // Zmaže ten prázdny riadok, z ktorého si vyhľadával
                     } else {
                         inputElement.value = polozka.nazov;
                         riadok.querySelector('.polozka-cena').value = polozka.cena;
@@ -461,6 +571,8 @@ function pridajRiadokDoBalika(kategoria='material', nazov='', mnoz=1, mj='ks', c
             <option value="ks" ${mj==='ks'?'selected':''}>ks</option>
             <option value="m" ${mj==='m'?'selected':''}>m</option>
             <option value="m2" ${mj==='m2'?'selected':''}>m²</option>
+            <option value="m³" ${mj==='m³'?'selected':''}>m³</option>
+            <option value="kg" ${mj==='kg'?'selected':''}>kg</option>
             <option value="hod" ${mj==='hod'?'selected':''}>hod</option>
             <option value="bal" ${mj==='bal'?'selected':''}>bal</option>
             <option value="kpl" ${mj==='kpl'?'selected':''}>kpl</option>
