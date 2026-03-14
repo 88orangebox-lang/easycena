@@ -573,7 +573,9 @@ function pridajRiadokDoBalika(kategoria='material', nazov='', mnoz=1, mj='ks', c
             <option value="m2" ${mj==='m2'?'selected':''}>m²</option>
             <option value="m³" ${mj==='m³'?'selected':''}>m³</option>
             <option value="kg" ${mj==='kg'?'selected':''}>kg</option>
+            <option value="km" ${mj==='km'?'selected':''}>km</option>
             <option value="hod" ${mj==='hod'?'selected':''}>hod</option>
+            <option value="set" ${mj==='set'?'selected':''}>set</option>
             <option value="bal" ${mj==='bal'?'selected':''}>bal</option>
             <option value="kpl" ${mj==='kpl'?'selected':''}>kpl</option>
         </select>
