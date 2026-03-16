@@ -71,6 +71,8 @@ function ulozRozpracovanuPonuku() {
         icdph: document.getElementById('icdph-zakaznika').value,
         telefon: document.getElementById('telefon-zakaznika').value,
         email: document.getElementById('email-zakaznika').value,
+        platnostDo: document.getElementById('platnost-do') ? document.getElementById('platnost-do').value : '',
+        poznamka: document.getElementById('ponuka-poznamka') ? document.getElementById('ponuka-poznamka').value : '',
         polozky: polozky,
         zlavy: zlavy
     };
@@ -90,7 +92,9 @@ function obnovRozpracovanuPonuku() {
         document.getElementById('icdph-zakaznika').value = data.icdph || '';
         document.getElementById('telefon-zakaznika').value = data.telefon || '';
         document.getElementById('email-zakaznika').value = data.email || '';
-        
+        if(document.getElementById('platnost-do')) document.getElementById('platnost-do').value = data.platnostDo || '';
+        if(document.getElementById('ponuka-poznamka')) document.getElementById('ponuka-poznamka').value = data.poznamka || '';
+
         document.getElementById('zoznam-poloziek').innerHTML = '';
         document.getElementById('zoznam-zliav').innerHTML = '';
 
@@ -295,20 +299,35 @@ function pripojUdalostiRiadku(div) {
     // --- OCHRANA CENY (ZAMKNUTIE / ODOMKNUTIE) ---
     const cenaInput = div.querySelector('.polozka-cena');
     if (cenaInput) {
+        // Použijeme priamo DOM vlastnosť miesto HTML atribútu
+        cenaInput.readOnly = true; 
+        let casOdomknutia = 0;
+        
         cenaInput.addEventListener('click', () => {
-            if (cenaInput.hasAttribute('readonly')) {
+            if (cenaInput.readOnly) {
                 if (confirm('Chceš manuálne upraviť jednotkovú cenu tejto položky?')) {
-                    cenaInput.removeAttribute('readonly');
-                    cenaInput.style.backgroundColor = '#2d2d2d';
-                    cenaInput.style.color = '#ffffff';
-                    cenaInput.style.borderColor = '#facc15';
-                    cenaInput.focus();
+                    // Oddelíme odomknutie od samotného kliku, aby prehliadač neblokoval klávesnicu
+                    setTimeout(() => {
+                        cenaInput.readOnly = false;
+                        cenaInput.style.backgroundColor = '#2d2d2d';
+                        cenaInput.style.color = '#ffffff';
+                        cenaInput.style.borderColor = '#facc15';
+                        cenaInput.focus();
+                        cenaInput.select();
+                        casOdomknutia = Date.now();
+                    }, 50);
                 }
             }
         });
         
         cenaInput.addEventListener('blur', () => {
-            cenaInput.setAttribute('readonly', 'true');
+            // Ak ubehlo menej ako 200ms od odomknutia, ignorujeme tento blur 
+            // (ochrana proti falošnému poplachu z prehliadača po zatvorení okna)
+            if (Date.now() - casOdomknutia < 200) {
+                cenaInput.focus(); 
+                return;
+            }
+            cenaInput.readOnly = true;
             cenaInput.style.backgroundColor = '#1e1e1e';
             cenaInput.style.color = '#9ca3af';
             cenaInput.style.borderColor = '#4b5563';
@@ -674,18 +693,20 @@ function vykresliKatalog() {
             const sumaBalika = polozka.polozky.reduce((sum, p) => sum + (p.cena * p.mnozstvo), 0);
             div.innerHTML = `
                 <div><strong>📦 ${polozka.nazov}</strong><br><small>Balíček (${pocet} položiek) - cca ${sumaBalika.toFixed(2)} €</small></div>
-                <div>
-                    <button class="btn-secondary btn-small" onclick="upravKatalog(${povodnyIndex})">✏️</button>
-                    <button class="btn-danger btn-small" onclick="zmazZKatalogu(${povodnyIndex})">X</button>
+                <div style="display: flex; gap: 5px;">
+                    <button class="btn-secondary btn-small" onclick="duplikujKatalog(${povodnyIndex})" title="Duplikovať">📄</button>
+                    <button class="btn-secondary btn-small" onclick="upravKatalog(${povodnyIndex})" title="Upraviť">✏️</button>
+                    <button class="btn-danger btn-small" onclick="zmazZKatalogu(${povodnyIndex})" title="Zmazať">X</button>
                 </div>
             `;
         } else {
             let ikona = polozka.kategoria === 'zariadenie' ? '⚙️' : polozka.kategoria === 'material' ? '🧱' : '🔧';
             div.innerHTML = `
                 <div><strong>${ikona} ${polozka.nazov}</strong><br><small>${polozka.cena.toFixed(2)} € / ${polozka.mj || 'ks'}</small></div>
-                <div>
-                    <button class="btn-secondary btn-small" onclick="upravKatalog(${povodnyIndex})">✏️</button>
-                    <button class="btn-danger btn-small" onclick="zmazZKatalogu(${povodnyIndex})">X</button>
+                <div style="display: flex; gap: 5px;">
+                    <button class="btn-secondary btn-small" onclick="duplikujKatalog(${povodnyIndex})" title="Duplikovať">📄</button>
+                    <button class="btn-secondary btn-small" onclick="upravKatalog(${povodnyIndex})" title="Upraviť">✏️</button>
+                    <button class="btn-danger btn-small" onclick="zmazZKatalogu(${povodnyIndex})" title="Zmazať">X</button>
                 </div>
             `;
         }
@@ -722,6 +743,23 @@ function upravKatalog(index) {
         document.getElementById('katalog-nazov').value = p.nazov;
         if(p.mj) document.getElementById('katalog-mj').value = p.mj;
         document.getElementById('katalog-cena').value = p.cena;
+    }
+}
+
+function duplikujKatalog(index) {
+    // 1. Zavoláme existujúcu funkciu na úpravu (tá nám pohodlne vyplní celý formulár dátami)
+    upravKatalog(index);
+    
+    // 2. Trik: Okamžite zmažeme "ID úpravy". Tým pádom si apka pri ukladaní 
+    // bude myslieť, že ide o úplne novú položku a neprepíše ti ten pôvodný originál.
+    document.getElementById('katalog-uprava-id').value = "";
+    
+    // 3. Upravíme nadpis, aby si vedel, že robíš kópiu
+    const p = katalog[index];
+    if (p.typ === 'balik') {
+        document.getElementById('katalog-form-nadpis').innerText = 'Pridať kópiu balíčka';
+    } else {
+        document.getElementById('katalog-form-nadpis').innerText = 'Pridať kópiu položky';
     }
 }
 
@@ -827,6 +865,7 @@ function nacitajZArchivu(id) {
 // ==========================================
 document.getElementById('som-platca-dph').addEventListener('change', function() {
     document.getElementById('moje-ic-dph').style.display = this.checked ? 'block' : 'none';
+    document.getElementById('katalog-cena').placeholder = this.checked ? 'Cena bez DPH (€)' : 'Cena (€)';
     prepocitajSumy();
 });
 
@@ -866,6 +905,7 @@ function nacitajProfil() {
         document.getElementById('som-platca-dph').checked = profil.dph || false;
         document.getElementById('moje-ic-dph').value = profil.icdph || '';
         document.getElementById('moje-ic-dph').style.display = profil.dph ? 'block' : 'none';
+        document.getElementById('katalog-cena').placeholder = profil.dph ? 'Cena bez DPH (€)' : 'Cena (€)';
         document.getElementById('moj-telefon').value = profil.telefon || '';
         document.getElementById('moj-email').value = profil.email || '';
         document.getElementById('profil-sablona-cisla').value = profil.sablonaCisla || 'CP-{ROK}-{CISLO}';
@@ -1050,8 +1090,17 @@ async function vygenerujPDF(akcia) {
     doc.setTextColor(100, 100, 100);
     const dnes = new Date();
     doc.text('Dátum vystavenia: ' + dnes.toLocaleDateString('sk-SK'), 20, y);
-    const platnost = new Date(); platnost.setDate(platnost.getDate() + 30);
-    doc.text('Platnosť ponuky do: ' + platnost.toLocaleDateString('sk-SK'), 120, y);
+    let datumPlatnostiText = "";
+        const zadanyDatum = document.getElementById('platnost-do') ? document.getElementById('platnost-do').value : '';
+        if (zadanyDatum) {
+            const d = new Date(zadanyDatum);
+            datumPlatnostiText = d.toLocaleDateString('sk-SK');
+        } else {
+            const platnost = new Date(); 
+            platnost.setDate(platnost.getDate() + 30);
+            datumPlatnostiText = platnost.toLocaleDateString('sk-SK');
+        }
+        doc.text('Platnosť ponuky do: ' + datumPlatnostiText, 120, y);
     y += 15;
     doc.setTextColor(0, 0, 0);
 
@@ -1222,6 +1271,27 @@ async function vygenerujPDF(akcia) {
     doc.setTextColor(0, 86, 179);
     doc.text(zakladSuma.toFixed(2) + ' €', 188, y, { align: "right" });
     
+    y += 15; // Posun nižšie pod celkovú sumu
+        
+    const vlastnaPoznamka = document.getElementById('ponuka-poznamka') ? document.getElementById('ponuka-poznamka').value.trim() : '';
+    if (vlastnaPoznamka !== "") {
+        // Kontrola konca strany pred písaním poznámky
+        if(y > 260) { doc.addPage(); y = 20; }
+            
+        doc.setFontSize(10);
+        doc.setTextColor(0, 0, 0);
+        doc.text("Poznámka k ponuke:", 20, y);
+        y += 5;
+        doc.setFontSize(10);
+        doc.setTextColor(80, 80, 80);
+            
+        // doc.splitTextToSize zabezpečí, že ak napíšeš dlhý riadok, automaticky ho zalomí
+        const rozdelenyText = doc.splitTextToSize(vlastnaPoznamka, 170);
+        doc.text(rozdelenyText, 20, y);
+            
+        y += (rozdelenyText.length * 5) + 5; // Posun kurzora podľa toho, koľko riadkov zabrala poznámka
+    }
+
     doc.setFontSize(9);
     doc.setTextColor(120, 120, 120);
     doc.text("Poznámka: Konečná cena sa môže líšiť v závislosti od skutočnej spotreby materiálu a dodatočných", 20, 280);
